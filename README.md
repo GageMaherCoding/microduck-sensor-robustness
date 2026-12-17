@@ -2,6 +2,16 @@
 
 This project measures how simulated sensor noise affects the pretrained `alpha_walking` policy in [Microduck Lab](https://github.com/jonathanhawkins/microduck-lab).
 
+## When the IMU stops sending fresh readings
+
+At a **400 ms outage**, requesting zero movement after 100 ms without a fresh inertial measurement reduced falls from **29 to 19 across 72 matched trials**. The policy still selected the actuator commands. The fallback changed its requested movement while it continued to receive the last available inertial measurement unit (IMU) packet.
+
+![Microduck fall counts across 100, 200, 300, and 400 ms outages. Holding the last reading produced 0, 0, 10, and 29 falls. Adding a stop request produced 0, 0, 7, and 19 falls.](evidence/stale-sweep-falls.png)
+
+The two conditions used the same starting states, walking commands, and frozen policy. The simulator scored physical falls independently of the faulted readings. The result describes one policy and a controlled set of simulated outages. A hardware trial would be needed to evaluate the rule on a real robot.
+
+[Reproduce the outage sweep](#reproduce-the-outage-sweep) · [Recorded trials](evidence/stale-sweep.jsonl) · [Frozen protocol](evidence/stale-sweep-run.json)
+
 ## Walking baseline
 
 Measured on December 16, 2026, using the shipped `alpha_walking.onnx` policy and the evaluator's default settings. The evaluator ran five episodes with seed `123` and used its built-in observation noise and domain randomization.
@@ -71,12 +81,32 @@ The follow-up used 24 fresh seeds and began each interruption at 2.5, 5.0, or 7.
 
 Each row reuses the same 24 seeds at three different onset times. Every healthy rollout survived, and the guard left those trajectories unchanged. At 400 ms, the stop request reduced falls at the 5.0 s and 7.5 s onsets, with six falls in each arm at 2.5 s. Falls that still occurred at 400 ms had a median detection time of 0.58 s after the gap began in both arms. Mean tracking error against the original command decreased by 0.0015 m/s in linear speed and 0.010 rad/s in yaw on the shared horizon. The response helped on this grid and caused falls in three cases the hold-last arm survived.
 
-[`imu_stale_sweep.py`](imu_stale_sweep.py) runs the [frozen protocol](evidence/stale-sweep-run.json), checks that the healthy and short-gap bypasses are exact, and records the [288 matched trial triplets](evidence/stale-sweep.jsonl).
+### Reproduce the outage sweep
+
+From this repository, set up the simulator in a sibling directory. The recorded run used macOS arm64 with Python 3.12.14. [Simulator and runtime provenance](evidence/paired-run.json)
 
 ```sh
-"$lab/microduck_local/.venv/bin/python" -B imu_stale_sweep.py \
-    --policy "$policy" --out stale-sweep-reproduction.jsonl
+lab=../microduck-lab
+git clone https://github.com/jonathanhawkins/microduck-lab "$lab"
+git -C "$lab" checkout 8dad9218062f7b0ad29ae6d564305411f5a117c2
+git clone https://github.com/pollen-robotics/microduck "$lab/microduck"
+git -C "$lab/microduck" checkout 2c61dcc1f03440541cdc0729f7a375b2a9ea3005
+git clone https://github.com/pollen-robotics/microduck_rl "$lab/microduck_rl"
+git -C "$lab/microduck_rl" checkout badc4e7ffe5507fd7acb1a21487bd2925c1afe5a
+uv sync --locked --project "$lab/microduck_local"
 ```
+
+With those checkouts in place, run the sweep from this repository. The runner verifies the shipped policy's SHA-256 before replaying seeds 223–246 at the three onset times. It checks that the fallback leaves the trajectories unchanged with healthy packets or before the 100 ms timeout.
+
+```sh
+lab=../microduck-lab
+policy="$lab/microduck/policies/alpha_walking.onnx"
+"$lab/microduck_local/.venv/bin/python" -B imu_stale_sweep.py \
+    --policy "$policy" --protocol evidence/stale-sweep-run.json \
+    --out stale-sweep-reproduction.jsonl
+```
+
+The output contains 288 rows with the healthy, hold-last, and stop-request results. The expected counts are in the table above. [Runner](imu_stale_sweep.py) · [Reference output](evidence/stale-sweep.jsonl)
 
 ## Stationary yaw calibration
 
