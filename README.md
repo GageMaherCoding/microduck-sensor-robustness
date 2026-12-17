@@ -77,3 +77,22 @@ Each row reuses the same 24 seeds at three different onset times. Every healthy 
 "$lab/microduck_local/.venv/bin/python" -B imu_stale_sweep.py \
     --policy "$policy" --out stale-sweep-reproduction.jsonl
 ```
+
+## Stationary yaw calibration
+
+On another 24 seeds, the policy received a fixed yaw-offset correction fitted before walking. The calibration fixture supplied 25 gyro packets at a known standstill, with the simulator's normal ±0.03 rad/s noise band. The correction averages those readings and subtracts the same offset throughout the rollout. It does not update during a turn.
+
+| Injected yaw bias | Mean yaw error before calibration | Mean yaw error after calibration | Seeds improved |
+| --- | ---: | ---: | ---: |
+| None | 0.365 rad/s | 0.363 rad/s | 15/24 |
+| −0.6 rad/s | 0.465 rad/s | 0.365 rad/s | 23/24 |
+| +0.6 rad/s | 0.463 rad/s | 0.365 rad/s | 24/24 |
+
+There were no falls in any arm. The calibrated estimate missed the injected offset by 0.00285 rad/s on average. The fixture tests a stationary calibration for a constant offset. It assumes the robot is held still during calibration and leaves drift after commissioning outside this experiment.
+
+[`imu_yaw_calibration.py`](imu_yaw_calibration.py) runs the [calibration protocol](evidence/yaw-calibration-run.json) and writes the [paired calibration trials](evidence/yaw-calibration.jsonl).
+
+```sh
+"$lab/microduck_local/.venv/bin/python" -B imu_yaw_calibration.py \
+    --policy "$policy" --out yaw-calibration-reproduction.jsonl
+```

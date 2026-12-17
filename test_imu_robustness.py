@@ -6,6 +6,7 @@ import unittest
 import numpy as np
 
 from imu_robustness import ImuFault, ImuStream, PROFILES, Rollout, load_policy, pair, roll_out, simulator, stop_on_stale
+from imu_yaw_calibration import YawOffset
 
 
 class ImuStreamTests(unittest.TestCase):
@@ -75,6 +76,36 @@ class PairTests(unittest.TestCase):
         self.assertEqual((result.clean_linear_m_s, result.fault_linear_m_s), (1, 3))
         self.assertEqual((result.clean_yaw_rad_s, result.fault_yaw_rad_s), (2, 4))
         self.assertTrue(result.fault_fell)
+
+
+class CalibrationTests(unittest.TestCase):
+    def test_frozen_offset_preserves_real_turns_and_leaves_other_channels_unchanged(self):
+        calibration = YawOffset.from_stationary(np.array([0.58, 0.6, 0.62], dtype=np.float32))
+        seen = []
+
+        def policy(observation):
+            seen.append(observation.copy())
+            return np.zeros(14, dtype=np.float32)
+
+        prediction = calibration.wrap(policy)
+        sample = np.arange(61, dtype=np.float32)
+        # Motion continues throughout these samples. The estimator must not
+        # start interpreting a sustained legitimate turn as a changing bias.
+        actual_yaw = [0.0, *([0.45] * 10), -0.7, 0.0]
+        for yaw in actual_yaw:
+            sample[2] = 0.6 + yaw
+            prediction(sample)
+            self.assertAlmostEqual(float(sample[2]), 0.6 + yaw, places=6)
+        np.testing.assert_allclose([packet[2] for packet in seen], actual_yaw, atol=1e-6)
+        for packet in seen:
+            np.testing.assert_array_equal(packet[3:], sample[3:])
+            np.testing.assert_array_equal(packet[:2], sample[:2])
+
+    def test_calibration_rejects_missing_or_invalid_stationary_evidence(self):
+        with self.assertRaisesRegex(ValueError, "stationary yaw samples"):
+            YawOffset.from_stationary(np.array([], dtype=np.float32))
+        with self.assertRaisesRegex(ValueError, "stationary yaw samples"):
+            YawOffset.from_stationary(np.array([np.nan], dtype=np.float32))
 
 
 @unittest.skipUnless(os.environ.get("MICRODUCK_ALPHA_WALKING"), "Set MICRODUCK_ALPHA_WALKING for MuJoCo checks.")

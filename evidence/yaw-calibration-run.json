@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-17",
+  "policy_sha256": "e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c",
+  "simulator_and_runtime_provenance": "paired-run.json",
+  "first_test_seed": 323,
+  "rollout_seeds": 24,
+  "stationary_samples": 25,
+  "control_hz": 50,
+  "biases_rad_s": [0.0, -0.6, 0.6],
+  "calibration": "Mean measured yaw rate in a known-stationary pre-walk window, frozen for the rollout",
+  "stationary_fixture": "Zero actual motion plus fixed bias and deterministic noise at the upstream observation-noise range",
+  "primary_outcome": "Paired true yaw tracking error on the shared horizon of clean, biased, and calibrated arms",
+  "results": "yaw-calibration.jsonl",
+  "results_sha256": "3eab66e8f9b179b42b78df8831d76de11a5f24fcdc0b2046be23f57d644dcb48"
+}
