@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-17",
+  "suite": "stale IMU duration and fallback test",
+  "training_or_tuning": "None. Packet-age rule and test grid fixed before scoring. The earlier seeds 123–146 motivated the grid and are excluded.",
+  "first_test_seed": 223,
+  "rollout_seeds": 24,
+  "control_hz": 50,
+  "onset_steps": [125, 250, 375],
+  "gap_steps": [5, 10, 15, 20],
+  "arms": ["healthy", "hold last IMU packet", "hold last IMU packet and request zero twist after 100 ms"],
+  "stop_if_age_steps_exceeds": 5,
+  "primary_outcome": "Physical fall and paired fall differences within the same seed, onset, and duration",
+  "secondary_outcome": "True original-command tracking on the common horizon of all three arms",
+  "policy_sha256": "e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c",
+  "simulator_and_runtime_provenance": "paired-run.json",
+  "results": "stale-sweep.jsonl",
+  "results_sha256": "2fa71904e402b3a85cbf2a121c67fc454e6510cf9b07274cdc2344ebb31b4884"
+}

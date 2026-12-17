@@ -57,3 +57,23 @@ MICRODUCK_ALPHA_WALKING="$policy" "$lab/microduck_local/.venv/bin/python" -B -m 
 ```
 
 In [`imu_robustness.py`](imu_robustness.py), `ImuStream.read` alters what the policy sees, `roll_out` records independent physical outcomes, and `pair` rejects different resets or command sequences. The [tests](test_imu_robustness.py) exercise those boundaries and use the real policy to check repeatability and exact zero-disturbance behavior.
+
+## Stale-packet duration and stop request
+
+The follow-up used 24 fresh seeds and began each interruption at 2.5, 5.0, or 7.5 s. One arm held the last IMU packet as before. The other held the same packet and asked the same policy for zero twist once packet age exceeded 100 ms. It restored the original command on receipt of a fresh packet. The guard uses only the packet age and current policy input.
+
+| Gap duration | Hold-last falls | Falls with stop request | Paired cases prevented | Paired cases introduced |
+| --- | ---: | ---: | ---: | ---: |
+| 100 ms | 0/72 | 0/72 | 0 | 0 |
+| 200 ms | 0/72 | 0/72 | 0 | 0 |
+| 300 ms | 10/72 | 7/72 | 5 | 2 |
+| 400 ms | 29/72 | 19/72 | 11 | 1 |
+
+Each row reuses the same 24 seeds at three different onset times. Every healthy rollout survived, and the guard left those trajectories unchanged. At 400 ms, the stop request reduced falls at the 5.0 s and 7.5 s onsets, with six falls in each arm at 2.5 s. Falls that still occurred at 400 ms had a median detection time of 0.58 s after the gap began in both arms. Mean tracking error against the original command decreased by 0.0015 m/s in linear speed and 0.010 rad/s in yaw on the shared horizon. The response helped on this grid and caused falls in three cases the hold-last arm survived.
+
+[`imu_stale_sweep.py`](imu_stale_sweep.py) runs the [frozen protocol](evidence/stale-sweep-run.json), checks that the healthy and short-gap bypasses are exact, and records the [288 matched trial triplets](evidence/stale-sweep.jsonl).
+
+```sh
+"$lab/microduck_local/.venv/bin/python" -B imu_stale_sweep.py \
+    --policy "$policy" --out stale-sweep-reproduction.jsonl
+```

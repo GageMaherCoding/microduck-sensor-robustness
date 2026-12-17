@@ -21,6 +21,7 @@ FloatArray = NDArray[np.float32]
 IMU = slice(0, 6)
 GYRO = slice(0, 3)
 COMMANDS = slice(48, 61)
+TWIST = slice(48, 51)
 OBS_SIZE = 61
 ACTION_SIZE = 14
 
@@ -62,6 +63,7 @@ class ImuStream:
         self.last_packet: FloatArray | None = None
         self.step = 0
         self.disturbed_steps = 0
+        self.packet_age_steps = 0
         self.bias = np.asarray(fault.bias_rad_s, dtype=np.float32)
         self.drift = np.asarray(fault.drift_rad_s_per_s, dtype=np.float32)
         self.adjust_gyro = bool(np.any(self.bias) or np.any(self.drift) or fault.noise_std_rad_s)
@@ -80,7 +82,9 @@ class ImuStream:
         if fault.stale_start_step <= step < fault.stale_start_step + fault.stale_steps:
             assert self.last_packet is not None
             result[IMU] = self.last_packet
+            self.packet_age_steps += 1
         else:
+            self.packet_age_steps = 0
             if self.adjust_gyro:
                 result[GYRO] += self.bias + self.drift * (step * self.dt)
                 if fault.noise_std_rad_s:
@@ -88,6 +92,15 @@ class ImuStream:
             self.last_packet = result[IMU].copy()
         self.disturbed_steps += int(not np.array_equal(result[IMU], observation[IMU]))
         return result
+
+
+def stop_on_stale(observation: FloatArray, age_steps: int, timeout_steps: int) -> FloatArray:
+    """Ask the actor to stop after a transport timeout, without changing tracking truth."""
+    if age_steps <= timeout_steps:
+        return observation
+    request = observation.copy()
+    request[TWIST] = 0.0
+    return request
 
 
 Policy = Callable[[FloatArray], FloatArray]
@@ -118,6 +131,7 @@ class Rollout:
     commands: FloatArray
     fell: bool
     disturbed_steps: int
+    stop_steps: int = 0
 
     @property
     def steps(self) -> int:
@@ -137,7 +151,14 @@ def simulator() -> MicroduckWalkEnv:
     )
 
 
-def roll_out(env: MicroduckWalkEnv, policy: Policy, seed: int, fault: ImuFault | None) -> Rollout:
+def roll_out(
+    env: MicroduckWalkEnv,
+    policy: Policy,
+    seed: int,
+    fault: ImuFault | None,
+    *,
+    stop_after_steps: int | None = None,
+) -> Rollout:
     from microduck_local.contract import CTRL_DT
     from microduck_local.walk_env import DR_MODEL_FIELDS
 
@@ -148,9 +169,15 @@ def roll_out(env: MicroduckWalkEnv, policy: Policy, seed: int, fault: ImuFault |
     stream = ImuStream(fault, seed, CTRL_DT) if fault is not None else None
     trajectory = sha256()
     errors, commands = [], []
+    stop_steps = 0
     terminated = truncated = False
     while not (terminated or truncated):
         policy_input = observation if stream is None else stream.read(observation)
+        if stop_after_steps is not None:
+            age = stream.packet_age_steps if stream is not None else 0
+            guarded_input = stop_on_stale(policy_input, age, stop_after_steps)
+            stop_steps += int(guarded_input is not policy_input)
+            policy_input = guarded_input
         action = policy(policy_input)
         if action.shape != (ACTION_SIZE,) or not np.isfinite(action).all():
             raise ValueError("Policy must output 14 finite actions.")
@@ -173,7 +200,8 @@ def roll_out(env: MicroduckWalkEnv, policy: Policy, seed: int, fault: ImuFault |
         for array in (action, env.data.qpos, env.data.qvel):
             trajectory.update(array.tobytes())
     return Rollout(reset.hexdigest(), trajectory.hexdigest(), np.asarray(errors),
-                   np.asarray(commands), bool(terminated), stream.disturbed_steps if stream else 0)
+                   np.asarray(commands), bool(terminated), stream.disturbed_steps if stream else 0,
+                   stop_steps)
 
 
 @dataclass(frozen=True)
@@ -195,12 +223,18 @@ class PairedTrial:
     fault_trajectory_sha256: str
 
 
+def shared_horizon(seed: int, *rollouts: Rollout) -> int:
+    reference = max(rollouts, key=lambda rollout: rollout.steps)
+    for rollout in rollouts:
+        if reference.reset_sha256 != rollout.reset_sha256:
+            raise ValueError(f"Unequal reset for seed {seed}.")
+        if not np.array_equal(reference.commands[:rollout.steps], rollout.commands):
+            raise ValueError(f"Unequal command sequence for seed {seed}.")
+    return min(rollout.steps for rollout in rollouts)
+
+
 def pair(seed: int, profile: str, clean: Rollout, fault: Rollout) -> PairedTrial:
-    shared = min(clean.steps, fault.steps)
-    if clean.reset_sha256 != fault.reset_sha256:
-        raise ValueError(f"Unequal reset for seed {seed}.")
-    if not np.array_equal(clean.commands[:shared], fault.commands[:shared]):
-        raise ValueError(f"Unequal command sequence for seed {seed}.")
+    shared = shared_horizon(seed, clean, fault)
     clean_linear, clean_yaw = (float(value) for value in clean.errors[:shared].mean(axis=0))
     fault_linear, fault_yaw = (float(value) for value in fault.errors[:shared].mean(axis=0))
     return PairedTrial(

@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from imu_robustness import ImuFault, ImuStream, PROFILES, pair, roll_out, simulator, load_policy, Rollout
+from imu_robustness import ImuFault, ImuStream, PROFILES, Rollout, load_policy, pair, roll_out, simulator, stop_on_stale
 
 
 class ImuStreamTests(unittest.TestCase):
@@ -27,12 +27,26 @@ class ImuStreamTests(unittest.TestCase):
     def test_stale_imu_does_not_freeze_joints_or_commands(self):
         stream = ImuStream(ImuFault(stale_start_step=1, stale_steps=2), 123, 0.02)
         packets = [np.full(61, step, dtype=np.float32) for step in range(4)]
-        delivered = [stream.read(packet) for packet in packets]
+        delivered, ages = [], []
+        for packet in packets:
+            delivered.append(stream.read(packet))
+            ages.append(stream.packet_age_steps)
         for step in (1, 2):
             np.testing.assert_array_equal(delivered[step][:6], packets[0][:6])
             np.testing.assert_array_equal(delivered[step][6:], packets[step][6:])
         np.testing.assert_array_equal(delivered[3], packets[3])
         self.assertEqual(stream.disturbed_steps, 2)
+        self.assertEqual(ages, [0, 1, 2, 0])
+
+    def test_stop_guard_changes_only_actor_twist_after_timeout(self):
+        observation = np.arange(61, dtype=np.float32)
+        self.assertIs(stop_on_stale(observation, age_steps=0, timeout_steps=5), observation)
+        self.assertIs(stop_on_stale(observation, age_steps=5, timeout_steps=5), observation)
+        stopped = stop_on_stale(observation, age_steps=6, timeout_steps=5)
+        expected = np.arange(61, dtype=np.float32)
+        expected[48:51] = 0.0
+        np.testing.assert_array_equal(stopped, expected)
+        np.testing.assert_array_equal(observation, np.arange(61, dtype=np.float32))
 
     def test_noise_repeats_only_with_same_seed(self):
         fault = ImuFault(noise_std_rad_s=0.06)
@@ -93,11 +107,17 @@ class SimulationTests(unittest.TestCase):
         with simulator() as env:
             clean = roll_out(env, fixed_action, 123, None)
             fault = roll_out(env, fixed_action, 123, PROFILES["yaw-bias-0.6"])
+            stale = ImuFault(stale_start_step=1, stale_steps=20)
+            guard = roll_out(env, fixed_action, 123, stale, stop_after_steps=5)
         result = pair(123, "yaw-bias-0.6", clean, fault)
         self.assertGreater(result.disturbed_steps, 0)
         self.assertEqual(result.clean_trajectory_sha256, result.fault_trajectory_sha256)
         np.testing.assert_array_equal(clean.errors, fault.errors)
         self.assertEqual(result.clean_fell, result.fault_fell)
+        self.assertGreater(guard.stop_steps, 0)
+        self.assertEqual(clean.trajectory_sha256, guard.trajectory_sha256)
+        np.testing.assert_array_equal(clean.commands, guard.commands)
+        np.testing.assert_array_equal(clean.errors, guard.errors)
 
 
 if __name__ == "__main__":
