@@ -6,6 +6,10 @@ This project measures how simulated sensor noise affects the pretrained `alpha_w
 
 At a **400 ms outage**, requesting zero movement after 100 ms without a fresh inertial measurement reduced falls from **29 to 19 across 72 matched trials**. The policy still selected the actuator commands. The fallback changed its requested movement while it continued to receive the last available inertial measurement unit (IMU) packet.
 
+![Paired MuJoCo replay of Microduck walking and losing fresh IMU packets. The hold-last run falls on the left. The stop-request run recovers on the right.](evidence/microduck-imu-outage.gif)
+
+One matched trial from the recorded sweep, seed 223 with the outage starting at 5.00 s. The left playback freezes when a fall ends its trial at 5.58 s. The right run recovers and completes the 20 s trial. Both replayed trajectories match the hashes in the [recorded trials](evidence/stale-sweep.jsonl).
+
 ![Microduck fall counts across 100, 200, 300, and 400 ms outages. Holding the last reading produced 0, 0, 10, and 29 falls. Adding a stop request produced 0, 0, 7, and 19 falls.](evidence/stale-sweep-falls.png)
 
 The two conditions used the same starting states, walking commands, and frozen policy. The simulator scored physical falls independently of the faulted readings. The result describes one policy and a controlled set of simulated outages. A hardware trial would be needed to evaluate the rule on a real robot.
