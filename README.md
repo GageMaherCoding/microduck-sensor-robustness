@@ -26,3 +26,34 @@ uv run --no-sync eval-walk ../microduck/policies/alpha_walking.onnx --episodes 5
 Find `alpha_walking` in the table. The `m/s` column shows actual speed on the left and target speed on the right. One observed reading was `0.44 / 0.90` m/s. Watch for 30 seconds and note whether the `falls` count increases.
 
 For the sensor-noise experiment, keep the policy and evaluation settings fixed, vary the noise level, and compare falls and tracking error with the baseline.
+
+## Paired IMU benchmark
+
+Each of 24 rollout seeds drove the same policy from the same randomized reset and command sequence under six input conditions. The clean arm retained the simulator's ordinary training noise. Additional disturbances changed only the gyroscope or the six-element IMU block delivered to the policy. The simulator's true velocity and fall state supplied the scores.
+
+| Input condition | Falls | Mean change in yaw tracking error |
+| --- | ---: | ---: |
+| Zero disturbance through the IMU wrapper | 0/24 | 0.000 rad/s |
+| +0.2 rad/s yaw bias | 0/24 | +0.009 rad/s |
+| +0.6 rad/s yaw bias | 0/24 | +0.098 rad/s |
+| Roll gyro drift of 0.03 rad/s per second plus 0.06 rad/s gyro noise | 0/24 | +0.019 rad/s |
+| Hold the last IMU packet for 100 ms | 0/24 | −0.0005 rad/s |
+| Hold the last IMU packet for 400 ms | 9/24 | +0.086 rad/s |
+
+The +0.6 rad/s bias increased mean yaw error from 0.370 to 0.468 rad/s, with higher error on 23 of 24 seeds. All 24 matched clean episodes survived. The nine falls in the 400 ms condition were detected 0.34–0.92 s after the packet interruption began. The interruption began at 5 s, when commands can change. Tracking error compares only the steps both arms completed, so a fall stays visible in the fall column and cannot be hidden by averaging a shorter rollout. These are simulated fault profiles and have no hardware calibration.
+
+The default simulator widens center-of-mass randomization after 12,000 accumulated steps. The paired experiment pins its initial ±3 mm range for both arms, retaining seeded variation within that range, built-in sensor noise, and action delay. Every repeated zero-disturbance trajectory matched exactly.
+
+[Paired trial data](evidence/paired-trials.csv) · [Run provenance and settings](evidence/paired-run.json)
+
+Run the benchmark and its checks from this repository with an existing Microduck Lab checkout. The commands use that checkout's Python environment and shipped policy.
+
+```sh
+lab=../microduck-lab
+policy="$lab/microduck/policies/alpha_walking.onnx"
+"$lab/microduck_local/.venv/bin/python" -B imu_robustness.py \
+    --policy "$policy" --seed 123 --episodes 24 --out paired-reproduction.csv
+MICRODUCK_ALPHA_WALKING="$policy" "$lab/microduck_local/.venv/bin/python" -B -m unittest -v
+```
+
+In [`imu_robustness.py`](imu_robustness.py), `ImuStream.read` alters what the policy sees, `roll_out` records independent physical outcomes, and `pair` rejects different resets or command sequences. The [tests](test_imu_robustness.py) exercise those boundaries and use the real policy to check repeatability and exact zero-disturbance behavior.
