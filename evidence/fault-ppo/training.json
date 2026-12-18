@@ -1,0 +1,121 @@
+{
+  "teacher_sha256": "e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c",
+  "initialization": "Copy teacher normalization and all mean-actor layers from ONNX. Fit critic on clean Monte Carlo returns.",
+  "value_fit_ep_seeds": [
+    41000,
+    41001,
+    41002,
+    41003,
+    41004,
+    41005,
+    41006,
+    41007,
+    41008,
+    41009,
+    41010,
+    41011,
+    41012,
+    41013,
+    41014,
+    41015,
+    41016,
+    41017,
+    41018,
+    41019,
+    41020,
+    41021,
+    41022,
+    41023
+  ],
+  "value_fit_transitions": 24000,
+  "value_fit_epochs": 10,
+  "optimizer_seeds": [
+    31,
+    47,
+    59
+  ],
+  "training_env_seed_formula": "30000 + 10 * optimizer_seed + env_rank",
+  "packet_schedule_seed_formula": "60000 + 4 * optimizer_seed + env_rank",
+  "fault_gap_steps_inclusive": [
+    5,
+    20
+  ],
+  "fresh_steps_between_gaps_inclusive": [
+    35,
+    115
+  ],
+  "envs": 4,
+  "rollout_steps_per_env": 512,
+  "steps_per_arm": 24576,
+  "gamma": 0.98,
+  "reward_scale": 0.02,
+  "learning_rate": 2e-05,
+  "batch_size": 256,
+  "epochs_per_update": 4,
+  "target_kl": 0.015,
+  "actor_log_std_init": -2.8,
+  "simulator": "imu_robustness.simulator() (MuJoCo XML actuator, fixed initial center-of-mass ranges, no velocity pushes)",
+  "torch_version": "2.9.1",
+  "runs": [
+    {
+      "seed": 31,
+      "arm": "clean",
+      "path": "seed-31/clean_ppo.onnx",
+      "timesteps": 24576,
+      "initial_actor_max_error": 4.172325134277344e-07,
+      "stale_inputs_before_policy": 0,
+      "export_max_error": 5.587935447692871e-07,
+      "sha256": "0b2db12c1c43df577a0e05e08c66983174475d37249015172e487f461109c0e9"
+    },
+    {
+      "seed": 31,
+      "arm": "fault",
+      "path": "seed-31/fault_ppo.onnx",
+      "timesteps": 24576,
+      "initial_actor_max_error": 4.172325134277344e-07,
+      "stale_inputs_before_policy": 3272,
+      "export_max_error": 4.023313522338867e-07,
+      "sha256": "fb8c250948268b69d061aa7c63a9956fe2b0547fd3f4468e2fb2bdebd7b441e5"
+    },
+    {
+      "seed": 47,
+      "arm": "clean",
+      "path": "seed-47/clean_ppo.onnx",
+      "timesteps": 24576,
+      "initial_actor_max_error": 4.172325134277344e-07,
+      "stale_inputs_before_policy": 0,
+      "export_max_error": 5.066394805908203e-07,
+      "sha256": "4c965e533bc287b9990f89d5cbfa51184e867fecbef304f436f8bb08de6b9020"
+    },
+    {
+      "seed": 47,
+      "arm": "fault",
+      "path": "seed-47/fault_ppo.onnx",
+      "timesteps": 24576,
+      "initial_actor_max_error": 4.172325134277344e-07,
+      "stale_inputs_before_policy": 3368,
+      "export_max_error": 4.76837158203125e-07,
+      "sha256": "2f6f3405e794964411ac9bbc230107622ffbfced62441f9163c5820cd5fdea85"
+    },
+    {
+      "seed": 59,
+      "arm": "clean",
+      "path": "seed-59/clean_ppo.onnx",
+      "timesteps": 24576,
+      "initial_actor_max_error": 4.172325134277344e-07,
+      "stale_inputs_before_policy": 0,
+      "export_max_error": 4.172325134277344e-07,
+      "sha256": "faa6d1afbde7aa9ab91aae3c2f89aa7899ad0825a5cc0e1002d73ec3d64c4383"
+    },
+    {
+      "seed": 59,
+      "arm": "fault",
+      "path": "seed-59/fault_ppo.onnx",
+      "timesteps": 24576,
+      "initial_actor_max_error": 4.172325134277344e-07,
+      "stale_inputs_before_policy": 3447,
+      "export_max_error": 3.5762786865234375e-07,
+      "sha256": "617c36d6c6a420961b2bed20cd6de7634b86799552153dacee6f17a19ff65ff6"
+    }
+  ]
+}

@@ -2,7 +2,21 @@
 
 This project measures how simulated sensor noise affects the pretrained `alpha_walking` policy in [Microduck Lab](https://github.com/jonathanhawkins/microduck-lab).
 
-## When the IMU stops sending fresh readings
+## Walking through an IMU outage
+
+A GRU reconstructed missing gyroscope and gravity readings from recent IMU packets, live joint readings, past actions, commands, and packet age. On new **400 ms outages**, the frozen walking policy with GRU reconstruction fell **0 times in 48 matched rollouts**, compared with **12 falls** using the packet-age stop rule. Mean yaw tracking error during those outages fell from **0.955 to 0.487 rad/s** on the paired intervals. At **500 ms**, beyond the training range, falls went from **17 to 1**.
+
+![Matched 400 ms IMU outage replay. The stop-rule controller falls on the left while the GRU-assisted walking controller stays upright on the right.](evidence/imu-recovery/learned-recovery.gif)
+
+The replay shows seed 21019, with the same walking policy, starting state, and command sequence on both sides. The stop-rule rollout falls at 5.40 s. The learned-recovery rollout completes the 20 s episode. Both trajectories match the [recorded scores](evidence/imu-recovery/trials.csv).
+
+![Fall counts by outage duration for holding the last packet, requesting a stop, MLP reconstruction, and GRU reconstruction. A second panel shows lower turning error for the GRU than the stop request at 400 and 500 ms.](evidence/imu-recovery/closed-loop.png)
+
+A separate three-seed PPO continuation tested whether exposing the walking controller to outages during training had the same effect. At 400 ms, the fault-aware policies fell **53 times in 144 policy–scenario evaluations**, compared with **54** for clean continuation. Adding the GRU reduced that to **0**. The frozen actor with GRU reconstruction achieved the same zero-fall result at 400 ms in its 48 cases. These results measure simulated behavior on a fixed outage grid.
+
+[Closed-loop results and reproduction](evidence/imu-recovery/README.md) · [Train the MLP and GRU](evidence/temporal/README.md) · [Train fault-aware PPO](evidence/fault-ppo/README.md)
+
+## Initial stop-rule study
 
 At a **400 ms outage**, requesting zero movement after 100 ms without a fresh inertial measurement reduced falls from **29 to 19 across 72 matched trials**. The policy still selected the actuator commands. The fallback changed its requested movement while it continued to receive the last available inertial measurement unit (IMU) packet.
 

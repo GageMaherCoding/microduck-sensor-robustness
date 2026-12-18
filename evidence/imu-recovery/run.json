@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-17",
+  "platform": "Darwin arm64",
+  "software": {
+    "python": "3.12.14",
+    "mujoco": "3.10.0",
+    "numpy": "2.5.2",
+    "onnxruntime": "1.29.0",
+    "torch": "2.9.1"
+  },
+  "simulator_revisions": {
+    "microduck-lab": "8dad9218062f7b0ad29ae6d564305411f5a117c2",
+    "microduck": "2c61dcc1f03440541cdc0729f7a375b2a9ea3005",
+    "microduck_rl": "badc4e7ffe5507fd7acb1a21487bd2925c1afe5a"
+  },
+  "results": {
+    "rollouts": 2352,
+    "arms": 14,
+    "reset_seeds": 24,
+    "healthy_rollouts": 336
+  },
+  "sha256": {
+    "evidence/temporal/gru.pt": "16c2bfedde9284767cbed6e639fb38712282ebb82b7b380790c4b584a61f89af",
+    "evidence/temporal/mlp.pt": "c20fbc5c8d4283fed161feaa1ef22c213e5575fea20fe74c9b26f5c62394e1e7",
+    "evidence/fault-ppo/seed-31/clean_ppo.onnx": "0b2db12c1c43df577a0e05e08c66983174475d37249015172e487f461109c0e9",
+    "evidence/fault-ppo/seed-31/fault_ppo.onnx": "fb8c250948268b69d061aa7c63a9956fe2b0547fd3f4468e2fb2bdebd7b441e5",
+    "evidence/fault-ppo/seed-47/clean_ppo.onnx": "4c965e533bc287b9990f89d5cbfa51184e867fecbef304f436f8bb08de6b9020",
+    "evidence/fault-ppo/seed-47/fault_ppo.onnx": "2f6f3405e794964411ac9bbc230107622ffbfced62441f9163c5820cd5fdea85",
+    "evidence/fault-ppo/seed-59/clean_ppo.onnx": "faa6d1afbde7aa9ab91aae3c2f89aa7899ad0825a5cc0e1002d73ec3d64c4383",
+    "evidence/fault-ppo/seed-59/fault_ppo.onnx": "617c36d6c6a420961b2bed20cd6de7634b86799552153dacee6f17a19ff65ff6",
+    "evidence/imu-recovery/protocol.json": "b9843a8bc8b68a54393169568c2d2375955c9803081aa9a0fe4d7286e5d5ae28",
+    "evidence/imu-recovery/trials.csv": "4dc590eac8a643b380d1a57f78a32a803b0f322502a99f220d1147811f9464c1",
+    "evidence/imu-recovery/summary.csv": "0edf0b89615c0048ecca5003e56488e1cffb29bb58b8ffc55b5a51b85ba69287",
+    "evidence/imu-recovery/closed-loop.png": "cd1abc2dd3f7513f64841d0e34e9b826a613b5099a76f9a78bc3a55d83fc3c45",
+    "evidence/imu-recovery/learned-recovery.gif": "ab636e4ab5584d1d366bb5f3e2216488614cefc24bdbdf33f9a2578f32f0734f"
+  }
+}

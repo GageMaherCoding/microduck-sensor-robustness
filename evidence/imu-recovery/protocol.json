@@ -1,0 +1,18 @@
+{
+  "suite": "Paired IMU recovery and PPO continuation",
+  "policy_sha256": "e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c",
+  "control_hz": 50,
+  "first_test_seed": 21000,
+  "rollout_seeds": 24,
+  "onset_steps": [247, 490],
+  "gap_steps": [10, 20, 25],
+  "stop_after_steps": 5,
+  "recovery_steps": 50,
+  "estimator_training_max_gap_steps": 20,
+  "fault_policy_training_max_gap_steps": 20,
+  "combined_estimator": "gru",
+  "primary_outcome": "Physical falls on matched episodes, with healthy outcomes and pre-gap falls reported",
+  "secondary_outcome": "Original-command tracking over the paired outage and one-second recovery horizons",
+  "conditions": "Seeds 21000–21023 are separate from training, validation, and the original outage studies. The 500 ms gap exceeds either learned method's training range. Both onset times precede the simulator's seeded command changes.",
+  "success_criterion": "Fewer falls and lower original-command tracking error than the 100 ms stop request on matched 400 ms outages. Report the tradeoff when outcomes disagree."
+}

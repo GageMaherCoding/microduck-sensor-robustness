@@ -1,0 +1,100 @@
+{
+  "teacher_policy_sha256": "e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c",
+  "dataset_sha256": "d8c9ac8a5ac45c6c6dcdbaf09e021774957b2eb5f522565cf7d2617c15373f8c",
+  "torch": "2.9.1",
+  "numpy": "2.5.2",
+  "control_hz": 50,
+  "torch_seed": 20261217,
+  "window_steps": 32,
+  "training_max_gap_steps": 20,
+  "offline_test_gap_steps": [
+    5,
+    10,
+    15,
+    20,
+    25
+  ],
+  "batch_size": 256,
+  "epochs": 12,
+  "partitions": {
+    "train": {
+      "first_seed": 1000,
+      "last_seed": 1095,
+      "episodes": 96,
+      "nominal_falls": 0,
+      "nominal_steps": 96000,
+      "gap_ticks": 30018,
+      "largest_packet_age_steps": 20
+    },
+    "validation": {
+      "first_seed": 2000,
+      "last_seed": 2015,
+      "episodes": 16,
+      "nominal_falls": 0,
+      "nominal_steps": 16000,
+      "gap_ticks": 4933,
+      "largest_packet_age_steps": 20
+    },
+    "test": {
+      "first_seed": 3000,
+      "last_seed": 3023,
+      "episodes": 24,
+      "nominal_falls": 0,
+      "nominal_steps": 24000,
+      "gap_ticks": 9335,
+      "largest_packet_age_steps": 25
+    }
+  },
+  "offline_hold_last": {
+    "gyro_rmse_rad_s": 0.574039101600647,
+    "mean_gravity_direction_error_degrees": 2.2015504837036133
+  },
+  "models": {
+    "mlp": {
+      "parameter_count": 131590,
+      "selected_epoch": 10,
+      "validation_loss_by_epoch": [
+        0.12967575379675067,
+        0.10162797872148516,
+        0.08608696151342785,
+        0.08085343050027556,
+        0.07833324201947266,
+        0.07541895022975632,
+        0.07015850541770711,
+        0.07123607091232606,
+        0.06820213970664595,
+        0.06312513704032775,
+        0.06536035885977354,
+        0.06742214272091361
+      ],
+      "offline_test": {
+        "gyro_rmse_rad_s": 0.1524965614080429,
+        "mean_gravity_direction_error_degrees": 0.4359271824359894
+      },
+      "checkpoint_sha256": "c20fbc5c8d4283fed161feaa1ef22c213e5575fea20fe74c9b26f5c62394e1e7"
+    },
+    "gru": {
+      "parameter_count": 74502,
+      "selected_epoch": 12,
+      "validation_loss_by_epoch": [
+        0.10766121379452642,
+        0.08384029464235467,
+        0.0727033358351976,
+        0.06540656211215247,
+        0.06156886658676009,
+        0.05652995852078769,
+        0.05344195940701516,
+        0.05364970181997471,
+        0.05041515056897969,
+        0.04943714591720006,
+        0.04729867831307518,
+        0.046799210827369465
+      ],
+      "offline_test": {
+        "gyro_rmse_rad_s": 0.12406811863183975,
+        "mean_gravity_direction_error_degrees": 0.3431455194950104
+      },
+      "checkpoint_sha256": "16c2bfedde9284767cbed6e639fb38712282ebb82b7b380790c4b584a61f89af"
+    }
+  }
+}

@@ -158,6 +158,7 @@ def roll_out(
     fault: ImuFault | None,
     *,
     stop_after_steps: int | None = None,
+    repair_observation: Callable[[FloatArray, int], FloatArray] | None = None,
 ) -> Rollout:
     from microduck_local.contract import CTRL_DT
     from microduck_local.walk_env import DR_MODEL_FIELDS
@@ -173,8 +174,10 @@ def roll_out(
     terminated = truncated = False
     while not (terminated or truncated):
         policy_input = observation if stream is None else stream.read(observation)
+        age = stream.packet_age_steps if stream is not None else 0
+        if repair_observation is not None:
+            policy_input = repair_observation(policy_input, age)
         if stop_after_steps is not None:
-            age = stream.packet_age_steps if stream is not None else 0
             guarded_input = stop_on_stale(policy_input, age, stop_after_steps)
             stop_steps += int(guarded_input is not policy_input)
             policy_input = guarded_input
